@@ -104,15 +104,7 @@ fn is_absolute_or_home_target(path: &Path) -> bool {
         return false;
     };
 
-    if path == "~" || path.starts_with("~/") {
-        return true;
-    }
-
-    #[cfg(windows)]
-    return path.starts_with("~\\");
-
-    #[cfg(not(windows))]
-    false
+    path == "~" || path.starts_with("~/") || (cfg!(windows) && path.starts_with("~\\"))
 }
 
 fn comparable_target(path: &Path) -> Result<PathBuf, ConfigurationSelectionError> {
