@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## Version 0.5.1
+
 ### Fixed
 
 - `dirule check` no longer starts configured language servers. It only reports path compliance, so a missing server no longer turns a non-compliant tree into exit status 2.
