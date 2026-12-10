@@ -12,7 +12,7 @@ Dirule is a Rust workspace for a local-first filesystem rules CLI. Use the [READ
 
 ## Consumer-facing agent skill
 
-- `.agents/skills/dirule/SKILL.md` is an installable skill for agents using Dirule in users' projects or personal folders. It is not contributor guidance for changing Dirule itself.
+- `skills/dirule/SKILL.md` is an installable skill for agents using Dirule in users' projects or personal folders. It is not contributor guidance for changing Dirule itself.
 - Keep the skill aligned with implemented CLI behavior. Source and tests are authoritative; user documentation explains supported syntax and workflows. Link to those docs instead of maintaining a second full configuration reference in the skill.
 - When a change affects public commands, configuration or category formats, preset selection, ignore behavior, or filesystem safety, review the skill and update any workflow that changed. Verify command examples against the current CLI and docs.
 

@@ -127,7 +127,7 @@ The journal does not copy renamed files. When LSP updates references, it stores 
 
 ## Use with coding agents
 
-Dirule includes an [Agent Skill](https://github.com/Slyverr/dirule/blob/main/.agents/skills/dirule/SKILL.md) that helps compatible coding agents configure and use Dirule in a project or personal folder. Run the [Skills CLI](https://github.com/vercel-labs/skills) with `npx` or Bun's `bunx`:
+Dirule includes an [Agent Skill](https://github.com/Slyverr/dirule/blob/main/skills/dirule/SKILL.md) that helps compatible coding agents configure and use Dirule in a project or personal folder. Run the [Skills CLI](https://github.com/vercel-labs/skills) with `npx` or Bun's `bunx`:
 
 ```sh
 npx skills add Slyverr/dirule --skill dirule
