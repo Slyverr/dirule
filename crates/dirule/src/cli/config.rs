@@ -188,21 +188,17 @@ fn executable_candidates(path: &Path) -> Vec<std::path::PathBuf> {
 }
 
 fn is_executable_file(path: &Path) -> bool {
-    let Ok(metadata) = std::fs::metadata(path) else {
-        return false;
-    };
-    if !metadata.is_file() {
-        return false;
-    }
+    std::fs::metadata(path)
+        .is_ok_and(|metadata| metadata.is_file() && has_execute_permission(&metadata))
+}
 
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        metadata.permissions().mode() & 0o111 != 0
-    }
+#[cfg(unix)]
+fn has_execute_permission(metadata: &std::fs::Metadata) -> bool {
+    use std::os::unix::fs::PermissionsExt;
+    metadata.permissions().mode() & 0o111 != 0
+}
 
-    #[cfg(not(unix))]
-    {
-        true
-    }
+#[cfg(not(unix))]
+fn has_execute_permission(_metadata: &std::fs::Metadata) -> bool {
+    true
 }
