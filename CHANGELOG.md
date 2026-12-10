@@ -8,6 +8,7 @@
 - Plans report a conflict when a directory would be moved inside itself, instead of failing during apply.
 - A language-server wrapper that leaves helper processes running no longer keeps Dirule waiting after the server is stopped.
 - Language-server edits that start at the same position are applied in the order the server sent them.
+- Preset names that are Windows device names, such as `con` or `nul`, are rejected.
 
 ## Version 0.5.0
 
