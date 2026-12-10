@@ -744,3 +744,97 @@ fn tool_catalog_rejects_the_reserved_session_control_name() {
             .contains("reserved for assistant session control")
     );
 }
+
+struct SlowApplyTool;
+
+impl Tool for SlowApplyTool {
+    fn definition(&self) -> ToolDefinition {
+        ToolDefinition {
+            name: "slow_apply".into(),
+            description: "Apply a change slowly.".into(),
+            parameters: json!({"type": "object", "properties": {}, "additionalProperties": false}),
+            approval: ApprovalRequirement::Required,
+        }
+    }
+
+    fn prepare(&self, _arguments: Value) -> Result<PreparedToolCall, ToolError> {
+        Ok(PreparedToolCall::Mutation {
+            proposal: ChangeProposal {
+                summary: "Slow change".into(),
+                changes: Vec::new(),
+            },
+            action: Box::new(|| {
+                std::thread::sleep(Duration::from_millis(80));
+                Ok(json!({"status": "applied"}))
+            }),
+        })
+    }
+}
+
+#[test]
+fn a_turn_stopped_by_the_time_limit_keeps_every_tool_call_answered() {
+    let first = ModelToolCall {
+        id: "call-1".into(),
+        name: "slow_apply".into(),
+        arguments: json!({}),
+    };
+    let second = ModelToolCall {
+        id: "call-2".into(),
+        ..first.clone()
+    };
+    let provider = FakeProvider::new([
+        ModelResponse {
+            content: None,
+            tool_calls: vec![first, second],
+        },
+        response_text("done"),
+    ]);
+    let tools = ToolCatalog::new([Box::new(SlowApplyTool) as Box<dyn Tool>]).expect("catalog");
+    let limits = AssistantLimits {
+        maximum_elapsed: Duration::from_millis(40),
+        ..AssistantLimits::default()
+    };
+    let assistant = Assistant::new(&provider, &tools, limits);
+    let mut conversation = assistant.conversation("Use tools.");
+
+    let stopped = assistant.run_conversation_turn(
+        "model",
+        &mut conversation,
+        "apply",
+        &mut FixedApproval(true),
+    );
+    assert!(
+        stopped.is_err(),
+        "the slow tool should exceed the time limit"
+    );
+
+    let long_limits = AssistantLimits::default();
+    let assistant = Assistant::new(&provider, &tools, long_limits);
+    assistant
+        .run_conversation_turn(
+            "model",
+            &mut conversation,
+            "status?",
+            &mut FixedApproval(true),
+        )
+        .expect("the next turn can still be sent");
+
+    let requests = provider.requests();
+    let tool_results = requests[1]
+        .messages
+        .iter()
+        .filter_map(|message| match message {
+            Message::Tool {
+                tool_call_id,
+                content,
+                ..
+            } => Some((tool_call_id.as_str(), content.as_str())),
+            _ => None,
+        })
+        .collect::<Vec<_>>();
+    assert_eq!(tool_results.len(), 2, "{tool_results:?}");
+    assert_eq!(tool_results[0].0, "call-1");
+    assert!(tool_results[0].1.contains("applied"), "{tool_results:?}");
+    assert_eq!(tool_results[1].0, "call-2");
+    assert!(tool_results[1].1.contains("error"), "{tool_results:?}");
+}
