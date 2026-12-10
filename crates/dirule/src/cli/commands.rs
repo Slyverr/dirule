@@ -24,7 +24,8 @@ pub(super) fn run(
         args::CliCommand::Check(options) => {
             let format = options.format;
             let verbose = options.verbose;
-            let preview = config::evaluate(options)?;
+            // `check` only reports whether paths comply, so it never starts language servers.
+            let preview = config::evaluate_paths_only(options)?;
             let target = preview.target();
             let result = preview.plan();
 

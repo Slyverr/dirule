@@ -585,6 +585,18 @@ rs = "rust"
     assert!(stderr.contains("dirule-test-missing-lsp-server-8f0a66d2"));
     assert!(project.0.join("HTTPClient.rs").is_file());
     assert!(!project.0.join("http_client.rs").exists());
+
+    // `check` only reports path compliance, so a missing server does not turn a
+    // non-compliant tree into an evaluation error.
+    let check = project.run(&["check"]);
+
+    assert_eq!(
+        check.status.code(),
+        Some(1),
+        "{}",
+        String::from_utf8_lossy(&check.stderr)
+    );
+    assert!(project.0.join("HTTPClient.rs").is_file());
 }
 
 fn lsp_fixture_project() -> TempProject {

@@ -91,6 +91,17 @@ pub(super) fn evaluate(
     dirule_app::preview_source(&source, &cwd, target).map_err(preview_source_error)
 }
 
+/// Evaluate paths only, without starting configured language servers.
+pub(super) fn evaluate_paths_only(
+    options: args::OperationArgs,
+) -> Result<dirule_app::Preview, Box<dyn Error>> {
+    let cwd = std::env::current_dir()?;
+    let target = options.target;
+    let source = config_source(&cwd, options.rules, target.clone())?;
+
+    dirule_app::preview_source_paths_only(&source, &cwd, target).map_err(preview_source_error)
+}
+
 fn config_source(
     cwd: &Path,
     rules: args::RuleSourceArgs,
