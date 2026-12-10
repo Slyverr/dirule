@@ -6,6 +6,8 @@
 
 - `dirule check` no longer starts configured language servers. It only reports path compliance, so a missing server no longer turns a non-compliant tree into exit status 2.
 - Plans report a conflict when a directory would be moved inside itself, instead of failing during apply.
+- A language-server wrapper that leaves helper processes running no longer keeps Dirule waiting after the server is stopped.
+- Language-server edits that start at the same position are applied in the order the server sent them.
 
 ## Version 0.5.0
 
