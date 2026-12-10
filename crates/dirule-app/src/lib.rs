@@ -317,6 +317,29 @@ pub fn preview_source_with_entry_limit(
     explicit_target: Option<PathBuf>,
     maximum_entries: Option<usize>,
 ) -> Result<Preview, PreviewSourceError> {
+    load_and_preview_source(source, base, explicit_target, maximum_entries, true)
+}
+
+/// Load a selected configuration and create a path-only preview.
+///
+/// Unlike [`preview_source`], this never starts configured language servers, so
+/// the preview has no reference updates. Use it for read-only compliance checks,
+/// which only need to know whether paths would change.
+pub fn preview_source_paths_only(
+    source: &ConfigurationSource,
+    base: &Path,
+    explicit_target: Option<PathBuf>,
+) -> Result<Preview, PreviewSourceError> {
+    load_and_preview_source(source, base, explicit_target, None, false)
+}
+
+fn load_and_preview_source(
+    source: &ConfigurationSource,
+    base: &Path,
+    explicit_target: Option<PathBuf>,
+    maximum_entries: Option<usize>,
+    reference_updates: bool,
+) -> Result<Preview, PreviewSourceError> {
     let loaded = configuration::load_source(source).map_err(PreviewSourceError::Configuration)?;
 
     let target =
@@ -325,6 +348,9 @@ pub fn preview_source_with_entry_limit(
 
     let mut preview = preview_with_entry_limit(loaded.config(), &target, maximum_entries)
         .map_err(PreviewSourceError::Preview)?;
+    if !reference_updates {
+        return Ok(preview);
+    }
     preview.reference_updates = lsp::preview_reference_updates(
         loaded.config(),
         loaded.path(),
