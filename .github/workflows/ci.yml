@@ -41,7 +41,7 @@ jobs:
               - '!LICENSE'
               - '!LICENSE.*'
               - '!docs/**'
-              - '!.agents/skills/**'
+              - '!skills/**'
 
       - name: Run full CI if filtering fails
         if: steps.filter.outcome == 'failure'
