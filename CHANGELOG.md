@@ -9,6 +9,7 @@
 - A language-server wrapper that leaves helper processes running no longer keeps Dirule waiting after the server is stopped.
 - Language-server edits that start at the same position are applied in the order the server sent them.
 - Preset names that are Windows device names, such as `con` or `nul`, are rejected.
+- In `dirule ask` conversations, a turn stopped by a limit keeps the results of tools that already ran, so the next message no longer fails because a tool call has no result.
 
 ## Version 0.5.0
 

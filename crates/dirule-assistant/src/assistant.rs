@@ -159,6 +159,24 @@ impl<'a> Assistant<'a> {
         approvals: &mut dyn ApprovalHandler,
         observer: &mut dyn AssistantObserver,
     ) -> Result<AssistantResult, AssistantError> {
+        let result = self.run_turn(model, conversation, prompt, approvals, observer);
+        if result.is_err() {
+            // Providers reject a history where a tool call has no result, so a turn that
+            // stops part-way must not leave the conversation unusable for the next turn.
+            conversation.close_pending_tool_calls();
+        }
+
+        result
+    }
+
+    fn run_turn(
+        &self,
+        model: &str,
+        conversation: &mut AssistantConversation,
+        prompt: &str,
+        approvals: &mut dyn ApprovalHandler,
+        observer: &mut dyn AssistantObserver,
+    ) -> Result<AssistantResult, AssistantError> {
         if prompt.len() > self.limits.maximum_prompt_bytes {
             return Err(AssistantError::PromptTooLarge {
                 limit: self.limits.maximum_prompt_bytes,
@@ -307,12 +325,14 @@ impl<'a> Assistant<'a> {
                     name: call.name.clone(),
                     succeeded,
                 });
-                self.remaining_time(started)?;
+                // Record the result before checking the time limit, so an applied change is
+                // never dropped from the conversation.
                 conversation.messages.push(Message::Tool {
                     tool_call_id: call.id,
                     name: call.name,
                     content,
                 });
+                self.remaining_time(started)?;
             }
 
             conversation.ensure_size()?;
@@ -380,6 +400,36 @@ impl<'a> Assistant<'a> {
 }
 
 impl AssistantConversation {
+    fn close_pending_tool_calls(&mut self) {
+        let Some(position) = self.messages.iter().rposition(|message| {
+            matches!(message, Message::Assistant { tool_calls, .. } if !tool_calls.is_empty())
+        }) else {
+            return;
+        };
+        let Message::Assistant { tool_calls, .. } = &self.messages[position] else {
+            return;
+        };
+        let answered = self.messages[position + 1..]
+            .iter()
+            .filter_map(|message| match message {
+                Message::Tool { tool_call_id, .. } => Some(tool_call_id.as_str()),
+                _ => None,
+            })
+            .collect::<std::collections::HashSet<_>>();
+        let missing = tool_calls
+            .iter()
+            .filter(|call| !answered.contains(call.id.as_str()))
+            .map(|call| Message::Tool {
+                tool_call_id: call.id.clone(),
+                name: call.name.clone(),
+                content: error_result(ToolError::new(
+                    "the turn stopped before this tool ran; no changes were made by this call",
+                )),
+            })
+            .collect::<Vec<_>>();
+        self.messages.extend(missing);
+    }
+
     fn ensure_size(&self) -> Result<(), AssistantError> {
         let size = serde_json::to_vec(&self.messages).map_or(usize::MAX, |messages| messages.len());
         if size > self.maximum_bytes {
