@@ -5,6 +5,7 @@
 ### Fixed
 
 - `dirule check` no longer starts configured language servers. It only reports path compliance, so a missing server no longer turns a non-compliant tree into exit status 2.
+- Plans report a conflict when a directory would be moved inside itself, instead of failing during apply.
 
 ## Version 0.5.0
 
