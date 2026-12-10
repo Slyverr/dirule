@@ -1185,3 +1185,35 @@ to = "builtin:kebab-case"
             .all(|entry| entry.source == entry.destination)
     );
 }
+
+#[test]
+fn planning_reports_a_directory_moved_inside_itself() {
+    let config = parse_config(
+        r#"
+version = "1.0"
+
+[[rules]]
+name = "Nest directory"
+kind = "directory"
+match = "a"
+to = "template:a/inner"
+"#,
+    )
+    .expect("valid config");
+    let entries = [Entry {
+        path: PathBuf::from("a"),
+        kind: EntryKind::Directory,
+    }];
+
+    let planned = plan(&config, &entries).expect("valid plan");
+
+    assert!(
+        planned
+            .conflicts
+            .iter()
+            .any(|conflict| conflict.kind == ConflictKind::UnsafeParent
+                && conflict.path == Path::new("a/inner")),
+        "{:?}",
+        planned.conflicts
+    );
+}

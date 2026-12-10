@@ -344,6 +344,20 @@ fn find_conflicts(
             reason: "a file destination is also a parent of another destination".into(),
         });
     }
+
+    for entry in &plan.entries {
+        if entry.kind == EntryKind::Directory
+            && entry.source != entry.destination
+            && entry.destination.starts_with(&entry.source)
+        {
+            plan.conflicts.push(Conflict {
+                path: entry.destination.clone(),
+                kind: ConflictKind::UnsafeParent,
+                related_paths: vec![entry.source.clone(), entry.destination.clone()],
+                reason: "a directory cannot be moved inside itself".into(),
+            });
+        }
+    }
 }
 
 fn related_paths(plan: &Plan, entry_indices: impl IntoIterator<Item = usize>) -> Vec<PathBuf> {
