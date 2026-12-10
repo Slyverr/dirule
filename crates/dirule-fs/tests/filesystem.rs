@@ -1365,6 +1365,11 @@ fn apply_rolls_back_prior_moves_when_a_later_move_fails() {
         std::fs::Permissions::from_mode(0o555),
     )
     .expect("make destination parent read-only");
+    // Root (common in containers) ignores directory permissions, so the later move
+    // cannot be made to fail this way.
+    if std::fs::write(temp.0.join("blocked/probe"), "").is_ok() {
+        return;
+    }
 
     let result = apply(&temp.0, &plan, &snapshot);
 
