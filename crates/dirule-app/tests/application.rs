@@ -247,6 +247,13 @@ to = "builtin:kebab-case"
         store.path("../outside"),
         Err(PresetError::InvalidName(_))
     ));
+    for device in ["con", "NUL", "Com1", "lpt9"] {
+        assert!(
+            matches!(store.path(device), Err(PresetError::InvalidName(_))),
+            "{device} should be rejected"
+        );
+    }
+    assert!(store.path("console").is_ok());
 
     let path = store.save("downloads", &source).expect("save valid preset");
     assert_eq!(store.list().expect("list saved preset"), ["downloads"]);
