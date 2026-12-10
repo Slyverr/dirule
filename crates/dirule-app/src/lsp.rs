@@ -374,10 +374,11 @@ fn run_will_rename(
     let result = request_rename(&mut child, stdin, &receiver, root, files, &open_documents);
     let _ = child.kill();
     let _ = child.wait();
-    let _ = reader.join();
-    let stderr = stderr_reader
-        .join()
-        .ok()
+    // A wrapper script can leave helper processes holding the pipes open after the server is
+    // killed, so never block on the reader threads indefinitely.
+    let drain_deadline = Instant::now() + PIPE_DRAIN_TIMEOUT;
+    let _ = join_until(reader, drain_deadline);
+    let stderr = join_until(stderr_reader, drain_deadline)
         .and_then(Result::ok)
         .unwrap_or_default();
     match (result, stderr.is_empty()) {
@@ -385,6 +386,18 @@ fn run_will_rename(
         (Err(error), true) => Err(error),
         (Err(error), false) => Err(LspError(format!("{error}; server stderr: {stderr}"))),
     }
+}
+
+const PIPE_DRAIN_TIMEOUT: Duration = Duration::from_secs(2);
+
+fn join_until<T>(handle: thread::JoinHandle<T>, deadline: Instant) -> Option<T> {
+    while !handle.is_finished() {
+        if Instant::now() >= deadline {
+            return None;
+        }
+        thread::sleep(Duration::from_millis(10));
+    }
+    handle.join().ok()
 }
 
 fn read_stderr(mut reader: impl Read) -> io::Result<String> {
@@ -1111,20 +1124,23 @@ fn read_regular_text_file(path: &Path) -> Result<String, LspError> {
 fn apply_text_edits(source: &str, edits: &[PositionedEdit]) -> Result<String, LspError> {
     let mut byte_edits = edits
         .iter()
-        .map(|edit| {
+        .enumerate()
+        .map(|(index, edit)| {
             let start = byte_offset(source, edit.start)?;
             let end = byte_offset(source, edit.end)?;
             if start > end {
                 return Err(LspError("language-server edit range is reversed".into()));
             }
-            Ok((start, end, edit.new_text.as_str()))
+            Ok((start, end, index, edit.new_text.as_str()))
         })
         .collect::<Result<Vec<_>, LspError>>()?;
-    byte_edits.sort_by_key(|edit| std::cmp::Reverse(edit.0));
+    // Apply from the end of the document. Edits that share a start position are applied in
+    // reverse array order so the result keeps the order the server sent them in.
+    byte_edits.sort_by_key(|edit| std::cmp::Reverse((edit.0, edit.2)));
 
     let mut result = source.to_owned();
     let mut previous_start = None;
-    for (start, end, replacement) in byte_edits {
+    for (start, end, _, replacement) in byte_edits {
         if previous_start.is_some_and(|previous| end > previous) {
             return Err(LspError(
                 "language-server returned overlapping text edits".into(),
@@ -1222,6 +1238,27 @@ mod tests {
         .expect("apply an edit after a non-BMP character on CRLF text");
 
         assert_eq!(edited, "// 😀\r\nmod http_client;\r\n");
+    }
+
+    #[test]
+    fn text_edits_at_the_same_position_keep_array_order() {
+        let edit = |start: (usize, usize), end: (usize, usize), text: &str| super::PositionedEdit {
+            start,
+            end,
+            new_text: text.into(),
+        };
+
+        let inserts =
+            apply_text_edits("x", &[edit((0, 0), (0, 0), "a"), edit((0, 0), (0, 0), "b")])
+                .expect("apply two inserts at one position");
+        assert_eq!(inserts, "abx");
+
+        let insert_then_replace = apply_text_edits(
+            "old;",
+            &[edit((0, 0), (0, 0), "use "), edit((0, 0), (0, 3), "new")],
+        )
+        .expect("an insert followed by a replace at the same start does not overlap");
+        assert_eq!(insert_then_replace, "use new;");
     }
 
     #[test]
