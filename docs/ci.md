@@ -8,7 +8,7 @@ Use JSON when another tool needs the plan details:
 dirule check --format json --color never
 ```
 
-Successful JSON output goes to stdout. A check that finds violations also writes a versioned error document to stderr and exits with status `1`. See the [CLI output specification](specs/cli-output.md) for JSON schemas and stable error codes.
+Successful JSON output goes to stdout. A check that finds violations also writes a versioned error document to stderr and exits with status `1`. See [JSON output](#json-output) for the documents and stable codes.
 
 ## GitHub Actions
 
@@ -63,3 +63,61 @@ repos:
 ```
 
 Install Dirule separately and make sure it is on `PATH`. This hook checks the configured target as a whole; it does not limit the check to staged paths.
+
+## JSON output
+
+This section describes output version 1.4. Commands with `--format` accept `human` or `json`. A successful JSON result is one document on stdout with a `schema_version` field. Dirule never puts two JSON documents in one stream. Argument parsing errors, commands without `--format`, and `presets export`, which writes TOML, use plain-text errors.
+
+When a command fails after its arguments are parsed, JSON mode writes one error document to stderr and exits with the status it reports:
+
+```json
+{
+  "schema_version": "1.4",
+  "error": {
+    "code": "command_error",
+    "kind": "command",
+    "message": "command failed",
+    "exit_code": 2
+  }
+}
+```
+
+- `code` is `check_failed` when `check` found changes, check-only violations, or conflicts (exit `1`), or `command_error` when the command could not complete (exit `2`). Success exits `0`.
+- `kind` classifies the failure: `check_failure`, `configuration`, `configuration_selection`, `target`, `scan`, `apply`, `journal`, `preset`, or the fallback `command`. Added in 1.2.
+- `message` is for display and may change between releases. Branch on `code`, `kind`, and `exit_code`.
+
+When `check --format json` finds violations, stdout has the plan result and stderr has the `check_failed` document.
+
+`apply --format json` writes its result to stdout. Without `--yes`, it first prints a human-readable preview to stderr and asks for confirmation; in a non-interactive session the confirmation error goes to stderr as JSON, so stderr is not JSON-only then. In automation, preview with `plan --format json` and apply with `apply --yes --format json`. Quick operations behave the same way with `--apply`.
+
+### Conflicts
+
+Each plan conflict has a stable `kind`, the target-relative `path`, sorted `related_paths` listing the moves involved, a display `reason`, and a `suggestion`. Paths use `/` on every platform. Added in 1.1.
+
+```json
+{
+  "kind": "duplicate_destination",
+  "path": "archive/report.txt",
+  "related_paths": ["Archive/report.txt", "Report.txt", "archive/report.txt"],
+  "reason": "multiple entries have the same planned destination",
+  "suggestion": "Adjust the rules so each entry maps to a unique destination."
+}
+```
+
+- `duplicate_destination`: several entries have the same destination.
+- `destination_occupied`: the destination exists and no planned move frees it.
+- `file_destination_parent`: a file's destination is also the parent of another destination.
+- `unsafe_parent`: a destination's parent can't be safely traversed or created.
+- `dependent_move`: the move depends on another move that is skipped because of a conflict.
+
+### Diagnostics
+
+Plan results have a `diagnostics` array (added in 1.3). Each diagnostic has a stable `kind`, a target-relative `path` (`null` when it isn't valid Unicode), a display `message`, and a `suggestion`. The older `findings` array of message strings remains for compatibility.
+
+- `skipped_symlink`: a symbolic link, which Dirule skips.
+- `skipped_non_regular_entry`: neither a regular file nor a directory.
+- `skipped_non_unicode_path`: a path that can't be represented as Unicode.
+- `skipped_git_non_unicode_path`: a Git-tracked path with non-Unicode bytes.
+- `check_only_violation`: a check-mode rule expects a different path. Added in 1.4.
+
+Branch on `kind` for conflicts and diagnostics; `reason`, `message`, and `suggestion` may change. Arrays are in a stable order for the same target and config.
