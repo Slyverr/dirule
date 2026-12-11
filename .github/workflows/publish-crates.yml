@@ -105,18 +105,29 @@ jobs:
           echo "version=$tag_version" >> "$GITHUB_OUTPUT"
           echo "Release tag and all workspace package versions match: $tag_version"
 
-      - name: Require the tagged commit to be on main
+      - name: Require the tagged commit to be on main or its release branch
         env:
           GH_TOKEN: ${{ github.token }}
+          RELEASE_VERSION: ${{ steps.version.outputs.version }}
         run: |
           set -euo pipefail
 
-          status="$(gh api "repos/${GITHUB_REPOSITORY}/compare/${GITHUB_SHA}...main" --jq '.status')"
-          if [[ "$status" != "ahead" && "$status" != "identical" ]]; then
-            echo "Release commit $GITHUB_SHA is not on main (comparison status: $status)." >&2
-            exit 1
-          fi
-          echo "Release commit is reachable from main."
+          is_on_branch() {
+            local status
+            status="$(gh api "repos/${GITHUB_REPOSITORY}/compare/${GITHUB_SHA}...$1" --jq '.status' 2>/dev/null)" || return 1
+            [[ "$status" == "ahead" || "$status" == "identical" ]]
+          }
+
+          release_branch="release/v$(cut -d. -f1-2 <<< "$RELEASE_VERSION")"
+          for branch in main "$release_branch"; do
+            if is_on_branch "$branch"; then
+              echo "Release commit is reachable from $branch."
+              exit 0
+            fi
+          done
+
+          echo "Release commit $GITHUB_SHA is not on main or $release_branch." >&2
+          exit 1
 
       - name: Check which package versions are already on crates.io
         id: registry

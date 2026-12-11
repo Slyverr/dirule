@@ -8,7 +8,7 @@ on:
       - deny.toml
       - .github/workflows/dependency-audit.yml
   push:
-    branches: [main]
+    branches: [main, "release/**"]
     paths:
       - "**/Cargo.toml"
       - Cargo.lock
