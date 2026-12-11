@@ -38,11 +38,25 @@ permissions:
 #
 # If there's a prerelease-style suffix to the version, then the release(s)
 # will be marked as a prerelease.
+#
+# Maintained by hand on top of the generated file; re-apply after regenerating:
+# pull requests build the archives only when they change what the build uses,
+# and a newer push to the same pull request cancels its older build.
 on:
   pull_request:
+    paths:
+      - Cargo.toml
+      - Cargo.lock
+      - crates/**
+      - dist-workspace.toml
+      - .github/workflows/release.yml
   push:
     tags:
       - '**[0-9]+.[0-9]+.[0-9]+*'
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   # Run 'dist plan' (or host) to determine what tasks we need to do

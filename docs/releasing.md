@@ -77,8 +77,8 @@ A release is one commit followed by a tag at that commit. The commit is on `main
    "$smoke_dir/dirule-x86_64-unknown-linux-gnu/dirule" --version
    ```
 
-5. Push the release commit to `main`, or to the release branch, and wait for CI to pass.
-6. Tag that commit and push the tag:
+5. Open a pull request with the release commit against `main`, or the release branch. Merge it only after every check passes, including the `Release` builds for all targets.
+6. Tag the merged commit and push the tag:
 
    ```sh
    git tag -s vX.Y.Z -m "Dirule vX.Y.Z"
@@ -89,7 +89,7 @@ A release is one commit followed by a tag at that commit. The commit is on `main
 
 ## What the tag does
 
-The `vX.Y.Z` tag is the only release trigger. A branch push or a green CI run never publishes anything.
+The `vX.Y.Z` tag is the only release trigger. A branch push or a green CI run never publishes anything. Pull requests that change code, dependencies, or release settings build the release archives for all targets without publishing them, so a target that no longer builds fails there instead of after the tag. The release commit changes `Cargo.toml`, so its pull request always runs these builds.
 
 The `Release` workflow builds the archives, installers, and checksums, then calls `Publish crates`. That workflow verifies the tag matches every workspace version and points to a commit on `main` or on the matching `release/vX.Y` branch, tests on Linux, macOS, and Windows, and publishes only crate versions that are not already on crates.io. The GitHub Release is created only after publishing succeeds, so re-running a tag never uploads a version twice. Prerelease tags such as `v0.6.0-rc.1` create a GitHub prerelease and skip crates.io.
 
@@ -101,7 +101,7 @@ Check what was already published before you change anything: the versions on cra
 - **Some crates were published.** Never move or delete the tag. If the failure was in the workflow or a service and the code is fine, re-run the failed jobs; publishing skips the versions that are already on crates.io. If the code needs a fix, release it as the next patch version.
 - **The published release is broken.** Crates.io does not allow deleting a version. Release a fixed patch version. If the broken version can lose data or is a security risk, also yank it with `cargo yank --version X.Y.Z` for each crate, so new installs skip it; existing lockfiles keep working. Yanking needs a crates.io API token, because Trusted Publishing only covers uploads.
 
-Build runners are chosen by `cargo-dist`. If GitHub retires a runner image and a build job cannot start, set a supported runner for that target under `[dist.github-custom-runners]` in `dist-workspace.toml`, regenerate `.github/workflows/release.yml` as described in [Publishing setup](#publishing-setup), and release from the fixed commit.
+Every target's build runner is set under `[dist.github-custom-runners]` in `dist-workspace.toml`, and the workflow reads that table on each run. If GitHub retires a runner image and a build job cannot start, change that target's runner there in a pull request; its release builds show whether the new runner works, and no workflow regeneration is needed.
 
 ## Release branches
 
@@ -135,4 +135,4 @@ cargo publish --workspace --dry-run --locked
 cargo publish --workspace --locked
 ```
 
-The generated cargo-dist workflow keeps `contents: write` only on the job that creates the GitHub Release, and the release job does not inherit repository secrets. `cargo-dist` cannot express that split itself. To regenerate `.github/workflows/release.yml`, temporarily remove `allow-dirty = ["ci"]`, run `cargo dist generate --mode ci`, restore the permission split, remove secret inheritance, then restore `allow-dirty = ["ci"]`.
+The generated cargo-dist workflow keeps `contents: write` only on the job that creates the GitHub Release, and the release job does not inherit repository secrets. `cargo-dist` cannot express that split itself. To regenerate `.github/workflows/release.yml`, temporarily remove `allow-dirty = ["ci"]`, run `cargo dist generate --mode ci`, restore the permission split, remove secret inheritance, restore the pull-request `paths` filter and `concurrency` block at the top of the file, then restore `allow-dirty = ["ci"]`.
