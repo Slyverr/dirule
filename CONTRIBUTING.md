@@ -123,10 +123,10 @@ If the latest commit is local and unpushed, and current work is a missed piece o
 
 | Workflow | Runs on | Does |
 | --- | --- | --- |
-| `CI` (`ci.yml`) | Branch pushes and pull requests | Format, check, test, and Clippy on Rust 1.88 and on stable for Linux, macOS, and Windows, plus the Nix package and install smoke tests. Documentation-only changes skip the expensive jobs. |
+| `CI` (`ci.yml`) | Pull requests, pushes to `main` and release branches, manual runs | Format, check, test, and Clippy on Rust 1.88 and on stable for Linux, macOS, and Windows, plus the Nix package and install smoke tests. Documentation-only changes skip the expensive jobs. |
 | `Dependency audit` (`dependency-audit.yml`) | Dependency changes, weekly | Runs `cargo deny check`. `deny.toml` sets the policy: known advisories, allowed licenses, banned and duplicate crates, and crates.io as the only source. |
 | `Publish crates` (`publish-crates.yml`) | Pull requests (dry run), called by `Release` | Checks the tag, tests, and publishes missing crate versions to crates.io. |
-| `Release` (`release.yml`) | Pull requests (plan only), version tags | Builds archives, installers, and checksums, publishes the crates, then creates the GitHub Release. |
+| `Release` (`release.yml`) | Pull requests that change code, dependencies, or release settings (build only), version tags | Builds archives, installers, and checksums for every target. On a version tag it also publishes the crates, then creates the GitHub Release. |
 | `Dirule path check` (`dirule-check.yml`) | Called by other repositories | Runs `dirule check` in the calling repository; see [docs/ci.md](docs/ci.md). |
 
 A green CI run never publishes anything. Only a version tag does, as described in [docs/releasing.md](docs/releasing.md#what-the-tag-does).

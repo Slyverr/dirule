@@ -11,6 +11,9 @@ allow-dirty = ["ci"]
 ci = "github"
 # Publish crates before cargo-dist announces the GitHub Release.
 github-release = "announce"
+# Build every release artifact on pull requests that change the build, so a broken
+# target fails before the tag. release.yml limits which pull requests run it.
+pr-run-mode = "upload"
 # Use a reusable workflow for crates.io Trusted Publishing.
 publish-jobs = ["./publish-crates"]
 # The installers to generate for each app
@@ -21,8 +24,11 @@ targets = ["aarch64-apple-darwin", "aarch64-unknown-linux-gnu", "x86_64-apple-da
 [dist.github-custom-job-permissions]
 publish-crates = { contents = "read", "id-token" = "write" }
 
+# Every target's runner is pinned here, so a runner GitHub retires is changed in one place.
 [dist.github-custom-runners]
 global = "ubuntu-24.04"
 aarch64-apple-darwin = "macos-15"
 aarch64-unknown-linux-gnu = "ubuntu-24.04-arm"
+x86_64-apple-darwin = "macos-15-intel"
+x86_64-pc-windows-msvc = "windows-2022"
 x86_64-unknown-linux-gnu = "ubuntu-24.04"
