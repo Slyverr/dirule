@@ -46,7 +46,15 @@ destination = "reading/books"
 
 See the [custom download categories example](../examples/download-categories/README.md) for a ready-to-adapt catalog and commands.
 
-Category names and destinations are validated before scanning. Defining a built-in name replaces that category's extensions and destination. See the [quick operations specification](specs/quick-operations.md) for exact matching, recursive behavior, and category rules.
+Quick operation details:
+
+- An extension selector moves matches into a target-level `<extension>s/` folder, so `sort pdf png` uses `pdfs/` and `pngs/`. A category name wins over an extension with the same spelling; write `.name` to select the extension.
+- The built-in categories move files to `media/images/`, `media/videos/`, `media/audio/`, and `documents/`.
+- `sort --by extension` makes one folder per final extension. Files without an extension, including dotfiles such as `.profile`, stay in place.
+- With `--recursive`, `sort` collects nested files into the target-level folders. Two files with the same name are reported as a conflict.
+- Category names start with a lowercase letter and use lowercase letters, digits, or hyphens. Extensions are ASCII letters or digits, with an optional leading dot. Destinations are relative paths under the target using `/`. Defining a built-in name replaces that category's extensions and destination.
+- The catalog is validated before scanning. A malformed file, an unknown `version`, or selected categories that send one extension to different destinations are errors.
+- Quick operations change paths only, never overwrite existing paths, and use the same conflict handling, journal, and undo as configured rules. They ignore the config's `ignore` list.
 
 Quick sorting and renaming operations change paths only. Project-configured rules can also request source-reference edits from matching configured language servers. Dirule shows those edits in the plan and records them with the rename so undo can restore the previous document text. See the [configuration guide](configuration.md#language-server-reference-updates) for setup and limits.
 
@@ -64,6 +72,8 @@ dirule presets remove downloads
 
 By default, `presets save` reads `dirule.toml` from the current directory. Use `--config FILE` to save another config. To apply a preset to a different folder, pass `--target PATH`; this overrides the target stored in the preset. To import a preset on another machine, export it and save the TOML file there with `dirule presets save downloads --config downloads.toml`. Existing presets are not overwritten. Removing a preset asks for confirmation; use `--yes` in a non-interactive run.
 
+Presets are stored as `NAME.toml` under `dirule/presets/` in the same user config directory as `categories.toml`. Names use ASCII letters, digits, `_`, or `-`.
+
 ## Review and undo applied runs
 
 Every successful apply records filesystem moves in Dirule's user state directory and prints a run ID. Inspect and undo a run with:
@@ -74,10 +84,22 @@ dirule runs show RUN_ID
 dirule undo RUN_ID
 ```
 
-Undo asks for confirmation; use `--yes` in a non-interactive session. Dirule refuses to overwrite a path or undo a file whose recorded identity has changed. It removes only empty destination-parent directories that the run created. The journal does not copy renamed files, but it stores complete before-and-after text for source documents changed by LSP reference updates so undo can restore them. It is recovery history, not a general file backup. See the [journal specification](specs/dirule-journal.md) for recovery details.
+Undo reverses the run's renames in reverse order. It asks for confirmation; use `--yes` in a non-interactive session. Before changing anything, Dirule checks that every moved entry is unchanged at its destination and that every original path is free. If not, it changes nothing. It removes only empty destination-parent directories that the run created. Running undo again on an undone run reports that it is already undone.
+
+Runs are stored outside the target, in Dirule's user state directory:
+
+- Linux and other Unix systems: `$XDG_STATE_HOME/dirule/runs/`, falling back to `~/.local/state/dirule/runs/`.
+- macOS: `~/Library/Application Support/dirule/runs/`.
+- Windows: `%LOCALAPPDATA%/dirule/runs/`.
+
+If that directory can't be written, apply fails before changing anything. `plan`, `check`, a declined or rejected apply, and an apply with nothing to do create no run. On Unix the run files are readable only by their owner.
+
+The journal does not copy renamed files, but it stores complete before-and-after text for source documents changed by LSP reference updates so undo can restore them. It is recovery history, not a general file backup.
+
+Each step is recorded before and after it happens, so a run interrupted by a crash stays listed as interrupted. It can be undone when the journal and the filesystem show which moves finished; if that is unclear, Dirule leaves it untouched. An interrupted undo can be run again. A run whose rollback failed is listed as partially recovered.
 
 ## Output for scripts
 
 Commands that support `--format` accept `human` or `json`. JSON output is versioned and intended for scripts. Use `--color auto|always|never` to control terminal colors; automatic color also honors `NO_COLOR` and `TERM=dumb`.
 
-See the [CLI output specification](specs/cli-output.md) for schemas, stable error codes, and exit behavior.
+The [JSON output](ci.md#json-output) section of the CI guide describes the documents, error codes, and exit statuses.

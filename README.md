@@ -61,9 +61,9 @@ dirule rename kebab-case --target ~/Downloads --apply
 
 - [Installation](https://github.com/Slyverr/dirule/blob/main/docs/installation.md): release installers, checksums, Nix, and shell completions.
 - [Usage](https://github.com/Slyverr/dirule/blob/main/docs/usage.md): commands, sorting and categories, presets, and reviewing or undoing runs.
-- [Configuration](https://github.com/Slyverr/dirule/blob/main/docs/configuration.md): matching, templates, exclusions, and language-server updates.
+- [Configuration](https://github.com/Slyverr/dirule/blob/main/docs/configuration.md): the `dirule.toml` format, patterns, templates, ignores, and language-server updates.
 - [Examples](https://github.com/Slyverr/dirule/tree/main/examples): copyable configs for project naming, download categories, and check-only rules.
-- [CI](https://github.com/Slyverr/dirule/blob/main/docs/ci.md): `dirule check`, exit codes, the reusable GitHub Actions workflow, and a pre-commit hook.
+- [CI](https://github.com/Slyverr/dirule/blob/main/docs/ci.md): `dirule check`, the reusable GitHub Actions workflow, a pre-commit hook, and the JSON output for scripts.
 - [Ask](https://github.com/Slyverr/dirule/blob/main/docs/assistant.md) (experimental): describe a change to a model and approve its proposal.
 
 ## Use with coding agents

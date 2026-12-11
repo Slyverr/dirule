@@ -84,7 +84,7 @@ $env:GEMINI_API_KEY = "your-key"
 $env:NVIDIA_API_KEY = "your-key"
 ```
 
-Dirule never copies key values into `assistant.toml`. On NixOS, use your secret manager to provision the per-user `credentials.env` file with private permissions, or provide the named variable to the process. Do not put a secret literal in a Nix expression that would store it in the Nix store. Project `dirule.toml` files cannot configure credentials. `--assistant-config FILE` selects an alternate profile file; credential lookup remains in Dirule's per-user config directory.
+Dirule never writes or prints key values. On Unix, it refuses a `credentials.env` that other users can access. On NixOS, use your secret manager to provision the per-user `credentials.env` file with private permissions, or provide the named variable to the process. Do not put a secret literal in a Nix expression that would store it in the Nix store. Project `dirule.toml` files cannot configure credentials. `--assistant-config FILE` selects an alternate profile file; credential lookup remains in Dirule's per-user config directory.
 
 To use a non-default profile, add another `[profiles.NAME]` section and select it with `--profile NAME`. Pass `--assistant-config FILE` to load profiles from another file.
 
@@ -106,7 +106,7 @@ During each request, Ask shows model activity and tool calls on standard error. 
 
 ## Approve a change
 
-Ask can apply a sort, rename, selected rule config, or journal undo after it displays every proposed path and directory action and you confirm with `y`. Approval is per operation. Declining leaves the target unchanged. Ask refuses filesystem changes when standard input is not an interactive terminal; it has no `--yes` bypass. Conflicting plans and plans with more than 40 actions are refused.
+Ask can apply a sort, rename, selected rule config, or journal undo after it displays every proposed path and directory action and you confirm with `y`. Approval is per operation. Declining leaves the target unchanged. Ask refuses filesystem changes when standard input is not an interactive terminal; it has no `--yes` bypass. Conflicting plans and plans with more than 40 actions are refused. An earlier approval, or a prompt such as "do whatever is needed", never approves a later or different change. The model can only call Dirule's own tools; it has no shell, command, or general file access, and changes go through the same conflict checks and journal as `dirule apply`.
 
 ```sh
 dirule ask --target ~/Downloads "Sort images into category folders and apply the result"

@@ -65,13 +65,13 @@ To claim a performance change, save a baseline with `-- --save-baseline NAME` on
 
 Each fact has one canonical document. Other files link to it instead of repeating it.
 
-- User documentation lives in `README.md`, `docs/`, and `examples/`; `docs/releasing.md` is the one maintainer guide there. For a user-visible change to behavior, commands, configuration, or workflows, update the affected pages in the same change. Code and tests are authoritative for implemented behavior; specs in `docs/specs/` describe intended contracts.
+- User documentation lives in `README.md`, `docs/`, and `examples/`; `docs/releasing.md` is the one maintainer guide there. For a user-visible change to behavior, commands, configuration, or workflows, update the affected pages in the same change. Code and tests are authoritative for implemented behavior; the guides document the contracts users rely on, such as the configuration format and JSON output versions.
 - The consumer-facing Agent Skill at `skills/dirule/SKILL.md` teaches agents to use Dirule in other projects. Review it when CLI or assistant behavior, configuration, presets, categories, or filesystem safety workflows change, including provider data flow and approval gates. It carries a compact summary of the `dirule.toml` format, because the CLI help does not describe it. Keep that summary and its examples in step with the configuration guide, and link to the user docs for everything else rather than copying the full reference.
 - Contributor and maintainer rules live in this guide and in [docs/releasing.md](docs/releasing.md). [AGENTS.md](AGENTS.md) holds only what is specific to coding agents and links here for everything else.
 
 ## Configuration schema version
 
-The `dirule.toml` `version` is the configuration schema version, separate from the release version. Bump it at most once per release, from the latest version users have seen, and group every unreleased schema change into that one bump; never add a version per feature or commit. Before bumping, check released versions, release branches, and published examples. If users may already have configs with an intermediate version, keep a migration from it; otherwise migrate straight from the last exposed version. Update the migration tests and shipped examples in the same change.
+The `dirule.toml` `version` is the configuration schema version, separate from the release version. Bump it at most once per release, from the latest version users have seen, and group every unreleased schema change into that one bump; never add a version per feature or commit. Before bumping, check released versions, release branches, and published examples. If users may already have configs with an intermediate version, keep a migration from it; otherwise migrate straight from the last exposed version. Each migration is one step from one version to the next and keeps the config's meaning; a change that alters existing meaning needs a new major version. Update the migration tests, shipped examples, and the configuration guide in the same change.
 
 ## Changelog
 

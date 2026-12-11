@@ -31,7 +31,7 @@ Commit messages, pull request descriptions, and issue or pull request comments a
 
 - Follow the current instructions of the person directing you, and preserve unrelated working-tree changes, including staged and experimental work.
 - Source code and tests describe what is implemented. Do not describe planned behavior as available.
-- When feature specs are present in `docs/specs/`, follow their explicit decisions. Illustrative examples are not additional requirements.
+- The user guides in `docs/` state the contracts users rely on, such as the configuration format, JSON output, and undo safety. Keep code, tests, and those pages in agreement, and treat a change to them as a user-visible change.
 - Do not turn a CLI experiment, generated output, or an uncommitted prototype into accepted product direction or a commit without the person's direction.
 
 ## Consumer-facing skill
