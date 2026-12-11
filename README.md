@@ -2,10 +2,6 @@
 
 Dirule is a local-first CLI that keeps file and directory names in order. Write naming rules once, preview what they would change, and apply them after review. Every applied run can be undone.
 
-![Animated Dirule showcase: previewing LSP reference updates, checking naming rules, and sorting files](docs/assets/showcase/dirule-showcase.gif)
-
-More in the [full-quality video](docs/assets/showcase/dirule-showcase.mp4) and the [screenshots](docs/assets/showcase/).
-
 ## What it does
 
 - Renames and moves paths with ordered glob rules, named captures, and case transformations.
