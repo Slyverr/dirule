@@ -1,68 +1,45 @@
 # Dirule
 
-Dirule is a local-first CLI for bringing order to file and directory names. Define naming rules once, preview how they affect a project or folder, then apply the changes after review.
-
-It is meant for the cleanup people keep repeating: organizing personal files, keeping project paths consistent, or checking naming conventions in CI. For configured project rules, matching language servers can update source references when paths are renamed. Dirule shows those edits in the plan and records them so undo can restore the original paths and document text. Quick sorting and renaming operations remain path-only.
-
-## See Dirule in action
+Dirule is a local-first CLI that keeps file and directory names in order. Write naming rules once, preview what they would change, and apply them after review. Every applied run can be undone.
 
 ![Animated Dirule showcase: previewing LSP reference updates, checking naming rules, and sorting files](docs/assets/showcase/dirule-showcase.gif)
 
-The animation plays directly in the README. Watch the [full-quality MP4](docs/assets/showcase/dirule-showcase.mp4) or browse the [screenshots](docs/assets/showcase/) for individual examples.
+More in the [full-quality video](docs/assets/showcase/dirule-showcase.mp4) and the [screenshots](docs/assets/showcase/).
 
 ## What it does
 
-- Match paths with ordered glob rules and named captures.
-- Build destination paths with templates and built-in case transformations.
-- Sort files by extension or category, with support for user-defined categories.
-- Check naming conventions without changing files.
-- Use configured language servers to preview and apply source-reference updates alongside project-rule renames.
-- Run naming checks in other repositories with the reusable GitHub Actions workflow.
-- Preview changes, detect conflicts, and refuse to overwrite existing paths.
-- Record applied changes so runs can be inspected and safely undone.
-- Save and reuse global presets across projects.
+- Renames and moves paths with ordered glob rules, named captures, and case transformations.
+- Sorts loose files by extension or category, with your own categories if you want them.
+- Checks naming conventions without changing files, locally or in CI.
+- Updates source references through language servers when project rules rename files.
+- Previews every change, refuses to overwrite existing paths, and records runs so they can be undone.
 
-## Development status
-
-Dirule is under active development. The current release is `v0.5.0`; configuration and command behavior may change before a stable `1.0` release. See the [changelog](https://github.com/Slyverr/dirule/blob/main/CHANGELOG.md) for release contents.
+Dirule is in active development. Configuration and commands may change before `1.0`; the [changelog](https://github.com/Slyverr/dirule/blob/main/CHANGELOG.md) says what changed in each release.
 
 ## Install
 
-Install the published crates.io package with Cargo:
+Install the latest release from crates.io with Cargo:
 
 ```sh
 cargo install --locked dirule
 ```
 
-Or install a specific GitHub release:
-
-```sh
-cargo install --locked --git https://github.com/Slyverr/dirule --tag v0.5.0 dirule
-```
-
-For local development, run `cargo install --path crates/dirule --locked` from a checkout. NixOS users can install from the flake. Release installers, checksums, platform details, and shell completions are in the [installation guide](https://github.com/Slyverr/dirule/blob/main/docs/installation.md).
+Prebuilt binaries with shell and PowerShell installers, a specific release, Nix, and shell completions are covered in the [installation guide](https://github.com/Slyverr/dirule/blob/main/docs/installation.md).
 
 ## Quick start
 
-If Dirule is not installed yet, see [Install](#install). From the directory you want to manage, create a starter config, preview the changes, and apply them:
+From the directory you want to manage:
 
 ```sh
-dirule init
-dirule validate
-dirule plan
-dirule apply
-dirule check
+dirule init      # create a starter dirule.toml
+dirule plan      # preview the changes
+dirule apply     # apply them after confirming
 ```
 
-`validate` checks the config without scanning files. `plan` previews proposed changes and `check` verifies that no changes or conflicts remain; neither changes paths. `apply` shows the plan again and asks for confirmation. Use `--yes` only when an automated run should skip that prompt; it does not bypass safety checks. A `check` run before applying will exit with status `1` if the target still needs changes.
-
-## Define naming rules
-
-Rules live in the project's `dirule.toml`. Put specific rules before general rules because the first matching rule owns each original path.
+Rules live in `dirule.toml`. The first matching rule owns each path, so put specific rules first:
 
 ```toml
 version = "1.5"
-target = "."
 
 [[rules]]
 name = "Archive invoices"
@@ -77,70 +54,38 @@ kind = "file"
 to = "builtin:kebab-case"
 ```
 
-The glob captures `<year>`, `<vendor>`, and `<title>` provide values for the destination template. Built-in transformations include `snake-case`, `kebab-case`, `camel-case`, and `pascal-case`; project-specific acronyms can be listed in the config. Use `ignore` for paths Dirule must always skip, and `.diruleignore` for additional project-local exclusions. Dirule also respects VCS ignore rules. The [configuration guide](https://github.com/Slyverr/dirule/blob/main/docs/configuration.md) covers matching, targets, transformations, and exclusions.
-
-See the [project naming example](examples/project-naming/README.md) for a copyable rules config.
-
-## Sort common files
-
-For a one-off sort, use a quick operation instead of creating a project config. These commands preview by default:
+For a one-off cleanup without a config, quick commands preview by default and change files only with `--apply`:
 
 ```sh
-dirule categories list
 dirule sort --target ~/Downloads
-dirule sort images videos audio documents --target ~/Downloads
-dirule sort pdf png --target ~/Downloads
-dirule sort images --target ~/Downloads --apply
-dirule rename kebab-case --target ~/Downloads
+dirule rename kebab-case --target ~/Downloads --apply
 ```
 
-A bare `sort` previews every category in the effective catalog, including custom categories and built-in overrides. It scans direct files by default; add `--recursive` for nested files. Built-in categories group common extensions into destinations such as `media/images/` and `documents/`. Add categories or customize those defaults with `categories.toml`. Quick operations use the same conflict checks and undo history as configured rules. See [Usage](https://github.com/Slyverr/dirule/blob/main/docs/usage.md#sort-and-rename-without-a-project-config) for custom categories and more examples.
+## Documentation
 
-For a ready-to-adapt `categories.toml`, see the [custom download categories example](examples/download-categories/README.md).
-
-## Ask a model (experimental)
-
-`dirule ask "..."` sends one request to a configured model. Run `dirule ask` in a terminal to start a conversation with follow-up turns, or pipe one request to it for scripting. The assistant can inspect and preview Dirule operations, and can create a config or apply a change after you approve the exact proposal. It does not read file contents or save conversation transcripts. See the [Ask guide](https://github.com/Slyverr/dirule/blob/main/docs/assistant.md) for provider setup, data handling, and session commands.
-
-## Check in CI
-
-Commit `dirule.toml` with the project and run:
-
-```sh
-dirule check --format json --color never
-```
-
-The command does not rename anything. It exits `0` when paths comply, `1` when a rename or conflict is found, and `2` when Dirule cannot complete the check. The [CI guide](https://github.com/Slyverr/dirule/blob/main/docs/ci.md) includes a reusable GitHub Actions workflow and a pre-commit hook.
-For rules that report violations without renaming, see the [check-only rules example](examples/check-only/README.md).
-
-## Review and undo
-
-Each successful apply prints a run ID. Inspect or undo that run with:
-
-```sh
-dirule runs list
-dirule runs show RUN_ID
-dirule undo RUN_ID
-```
-
-The journal does not copy renamed files. When LSP updates references, it stores the complete before-and-after text of changed source documents so undo can restore them. It is recovery history, not a general backup. Dirule verifies paths before undoing and will not overwrite a file that has changed or appeared since the run. See [Usage](https://github.com/Slyverr/dirule/blob/main/docs/usage.md#review-and-undo-applied-runs) for run details.
+- [Installation](https://github.com/Slyverr/dirule/blob/main/docs/installation.md): release installers, checksums, Nix, and shell completions.
+- [Usage](https://github.com/Slyverr/dirule/blob/main/docs/usage.md): commands, sorting and categories, presets, and reviewing or undoing runs.
+- [Configuration](https://github.com/Slyverr/dirule/blob/main/docs/configuration.md): matching, templates, exclusions, and language-server updates.
+- [Examples](https://github.com/Slyverr/dirule/tree/main/examples): copyable configs for project naming, download categories, and check-only rules.
+- [CI](https://github.com/Slyverr/dirule/blob/main/docs/ci.md): `dirule check`, exit codes, the reusable GitHub Actions workflow, and a pre-commit hook.
+- [Ask](https://github.com/Slyverr/dirule/blob/main/docs/assistant.md) (experimental): describe a change to a model and approve its proposal.
 
 ## Use with coding agents
 
-Dirule includes an [Agent Skill](https://github.com/Slyverr/dirule/blob/main/skills/dirule/SKILL.md) that helps compatible coding agents configure and use Dirule in a project or personal folder. Run the [Skills CLI](https://github.com/vercel-labs/skills) with `npx` or Bun's `bunx`:
+Dirule ships an [Agent Skill](https://github.com/Slyverr/dirule/blob/main/skills/dirule/SKILL.md) that teaches coding agents the `dirule.toml` format and how to preview, apply, and undo changes safely. Install it globally with the [Skills CLI](https://github.com/vercel-labs/skills), using `npx` or Bun's `bunx`:
 
 ```sh
-npx skills add Slyverr/dirule --skill dirule
+npx skills add Slyverr/dirule --skill dirule -g
 # or
-bunx skills add Slyverr/dirule --skill dirule
+bunx skills add Slyverr/dirule --skill dirule -g
 ```
 
-Add `-g` to make the skill available globally for your agent. The skill provides instructions; install Dirule itself separately using the [installation guide](https://github.com/Slyverr/dirule/blob/main/docs/installation.md).
+Drop `-g` to add it to the current project only, for example to share it with a team through the repository. The skill only provides instructions, so install Dirule itself as described above.
 
-## Help and contributions
+## Contributing
 
-For bugs, questions, or feature ideas, open a [GitHub issue](https://github.com/Slyverr/dirule/issues). Contributions are welcome; see [Contributing](https://github.com/Slyverr/dirule/blob/main/CONTRIBUTING.md) for development checks and project conventions.
+Bugs, questions, and ideas go in [GitHub issues](https://github.com/Slyverr/dirule/issues). See [CONTRIBUTING.md](https://github.com/Slyverr/dirule/blob/main/CONTRIBUTING.md) before opening a pull request, and the [security policy](https://github.com/Slyverr/dirule/blob/main/.github/SECURITY.md) to report a vulnerability privately.
 
 ## License
 
-Dirule is licensed under the [MIT License](https://github.com/Slyverr/dirule/blob/main/LICENSE).
+This project is licensed under the MIT License - see the [LICENSE](https://github.com/Slyverr/dirule/blob/main/LICENSE) file for details.

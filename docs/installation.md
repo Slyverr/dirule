@@ -1,11 +1,17 @@
 # Installation
 
-## From a checkout
+## From crates.io
 
-Install the CLI from the repository root with Cargo:
+Install the published package with Cargo:
 
 ```sh
-cargo install --path crates/dirule --locked
+cargo install --locked dirule
+```
+
+To install a specific release, replace `vX.Y.Z` with a tag from the [releases page](https://github.com/Slyverr/dirule/releases):
+
+```sh
+cargo install --locked --git https://github.com/Slyverr/dirule --tag vX.Y.Z dirule
 ```
 
 Make sure Cargo's binary directory is on `PATH` to run `dirule` from any project.
@@ -33,6 +39,14 @@ sha256sum -c dirule-x86_64-unknown-linux-gnu.tar.xz.sha256
 Use the matching checksum filename for the archive you downloaded.
 
 On Windows, compare the archive's checksum with the value in its `.sha256` file using `Get-FileHash -Algorithm SHA256`.
+
+## From a checkout
+
+Install the CLI from the repository root with Cargo:
+
+```sh
+cargo install --path crates/dirule --locked
+```
 
 ## Nix
 
