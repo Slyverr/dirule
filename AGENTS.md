@@ -1,54 +1,51 @@
-# Repository instructions
+# Agent instructions
 
-Dirule is a Rust workspace for a local-first filesystem rules CLI. Use the [README](README.md) for the human-facing overview and [CONTRIBUTING.md](CONTRIBUTING.md) for contribution, commit, versioning, and release conventions.
+Dirule is a Rust workspace for a local-first filesystem rules CLI. This file holds only what is specific to coding agents. Everything else has one canonical home, and these rules apply to you as written there:
+
+- [README.md](README.md): what Dirule does and how users run it.
+- [CONTRIBUTING.md](CONTRIBUTING.md): workspace boundaries, filesystem safety, validation, tests, documentation, the config schema version, commits, and pull requests.
+- [docs/releasing.md](docs/releasing.md): versioning, when a change needs a release, the changelog, and publishing.
+- [.github/SECURITY.md](.github/SECURITY.md): private vulnerability reports.
+
+Read the parts that apply before you change anything. When a rule here and a linked guide seem to disagree, follow the stricter one and point out the conflict.
+
+## Approval
+
+The person directing you decides what changes and what becomes public. These rules hold even when a change looks small or obviously right:
+
+- A request to review, check, audit, or discuss is a request for findings. Report them and stop. Do not edit files, create branches, commit, or push.
+- Commit, push, create or delete branches, open or update pull requests, merge, comment on issues or pull requests, bump versions, or push tags only when you are asked to do that step.
+- Never prepare a release, add a version heading to the changelog, push or move a tag, or create or change a release branch unless a maintainer asks for that release. [docs/releasing.md](docs/releasing.md) says who releases and how.
+- When you find something outside the task, such as a bug, a failing check, or a stale document, report it instead of fixing it.
+
+## Public text
+
+Commit messages, pull request descriptions, and issue or pull request comments are public and permanent.
+
+- Write commits in the format from [CONTRIBUTING.md](CONTRIBUTING.md#commits) and pull request descriptions from the template. They describe the change only.
+- Never put your conversation, review notes, answers to the person you work for, or open questions in them. Those stay in your conversation.
+- Do not add tool footers such as "Generated with" lines, or co-author trailers, unless the person you work for asks for them.
+- Keep secrets, tokens, local paths, and private data out of commits and public text.
 
 ## Source of truth
 
-- Follow the user's current instructions and preserve unrelated working-tree changes, including staged and experimental work.
-- When feature specs are present in `docs/specs/`, follow their explicit decisions; illustrative examples are not additional requirements.
-- Source code and tests describe what is implemented. Do not describe planned behavior as available functionality.
-- Do not convert a CLI experiment, generated output, or an uncommitted prototype into accepted product direction or a commit without the user's direction.
-- Treat the config `version` as a schema version, not a software or commit version. Group schema additions made for the same unreleased change set into one schema bump; do not bump once per field, feature, commit, or implementation pass. Before choosing the next value, check the latest schema version exposed to users and follow the migration policy in `CONTRIBUTING.md`.
+- Follow the current instructions of the person directing you, and preserve unrelated working-tree changes, including staged and experimental work.
+- Source code and tests describe what is implemented. Do not describe planned behavior as available.
+- When feature specs are present in `docs/specs/`, follow their explicit decisions. Illustrative examples are not additional requirements.
+- Do not turn a CLI experiment, generated output, or an uncommitted prototype into accepted product direction or a commit without the person's direction.
 
-## Consumer-facing agent skill
+## Consumer-facing skill
 
-- `skills/dirule/SKILL.md` is an installable skill for agents using Dirule in users' projects or personal folders. It is not contributor guidance for changing Dirule itself.
-- Keep the skill aligned with implemented CLI behavior. Source and tests are authoritative; user documentation explains supported syntax and workflows. Link to those docs instead of maintaining a second full configuration reference in the skill.
-- When a change affects public commands, configuration or category formats, preset selection, ignore behavior, or filesystem safety, review the skill and update any workflow that changed. Verify command examples against the current CLI and docs.
-
-## Documentation maintenance
-
-- For user-visible behavior, command, configuration, or release-workflow changes, identify the affected canonical docs in `README.md`, `docs/`, and `examples/` and update them with the change. Review relevant specs when the documented contract changes. Keep examples accurate and avoid duplicating full references across files.
-- Keep each fact in its canonical document and link to it from the README or agent skill where useful. Code and tests remain authoritative for implemented behavior; specs describe intended contracts.
-
-## Workspace boundaries
-
-- `crates/dirule`: CLI parsing, output, and command orchestration.
-- `crates/dirule-app`: frontend-neutral configuration, preset, preview, and apply services shared by the CLI and future interfaces.
-- `crates/dirule-core`: configuration, matching, transformation, validation, and virtual planning; keep it independent of filesystem I/O.
-- `crates/dirule-fs`: traversal and filesystem operations; depend on `dirule-core` for shared rule data and plans.
-- Keep application behavior in `dirule-app`, which coordinates `dirule-core` and `dirule-fs`. Frontends may depend on those crates for public types, but should not duplicate their behavior. `dirule-fs` depends on `dirule-core`; avoid cycles and keep frontend-specific dependencies out of `dirule-app`.
-
-The CLI is Dirule's only user interface at this stage. Prefer portable standard-library behavior; isolate platform-specific filesystem guarantees inside `dirule-fs` when they are required.
-
-## Filesystem behavior
-
-When implementing file changes, calculate and validate a complete plan before mutation. Never overwrite an existing path. Respect the project's ignore rules, skip symlinks unless a later design explicitly supports them, and revalidate sources and destinations when applying a plan. Keep path matching and transformations in `dirule-core`; do not let filesystem traversal determine rule semantics.
+`skills/dirule/SKILL.md` is an installable skill for agents that use Dirule in other projects. It is not guidance for changing Dirule itself. When to review and update it is described in [CONTRIBUTING.md](CONTRIBUTING.md#documentation).
 
 ## Path checks
 
 - Before changing paths in this repository, inspect the proposed moves with `cargo run -p dirule -- plan --format json`.
-- Verify the result with `cargo run -p dirule -- check --format json`; `check` never changes files. Status `0` means the names comply, `1` means the plan contains changes or conflicts, and `2` means Dirule could not evaluate the check. Treat status `2` as an error, not as a pass.
-- Configured project rules can use matching language servers to propose code-reference edits with a rename. Review those edits in the plan and run the relevant project checks after applying. Quick sorting and renaming operations remain path-only.
+- Verify the result with `cargo run -p dirule -- check --format json`. `check` never changes files. Status `0` means the names comply, `1` means the plan contains changes or conflicts, and `2` means Dirule could not evaluate the check; treat `2` as an error, not a pass.
+- Configured project rules can use language servers to propose code-reference edits with a rename. Review those edits in the plan and run the relevant project checks after applying.
 
 ## Work and validation
 
-Inspect the affected crate and relevant spec before changing behavior. Make the smallest coherent change, keep module boundaries clear, and avoid comments that merely repeat the code. Add dependencies only when they materially simplify or strengthen the implementation.
+Inspect the affected crate and the relevant spec before changing behavior. Make the smallest coherent change, and avoid comments that repeat the code.
 
-Run relevant workspace checks when validation is requested or required for the task, and report exactly what ran:
-
-```sh
-cargo fmt --all -- --check
-cargo check --workspace
-cargo test --workspace
-```
+Run the checks from [CONTRIBUTING.md](CONTRIBUTING.md#validation) that fit the change, and report exactly which ones ran and their results. Do not claim a check passed unless you ran it.
